@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ember Duel — a card duel against the Ember Witch</title>
+<style>
+  :root{
+    --ink:#fff7ea;
+    --muted:#e8cfae;
+    --panel:rgba(43,18,12,.86);
+    --panel-edge:#a85a2a;
+    --gold:#ffc35c;
+    --ember:#ff7a33;
+    --blood:#e63b2e;
+    --leaf:#58c472;
+    --venom:#b06ee8;
+    --sky:#4db8e8;
+    --card-w:158px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh;
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(900px 500px at 50% -10%, rgba(255,150,60,.55), rgba(255,150,60,0) 60%),
+      radial-gradient(700px 420px at 85% 110%, rgba(190,40,30,.45), rgba(190,40,30,0) 60%),
+      linear-gradient(180deg,#2a0f0a 0%,#40160d 45%,#1c0a07 100%);
+    padding:18px 14px 28px;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+  header{text-align:center;margin-bottom:12px}
+  h1{
+    margin:0;font-size:46px;letter-spacing:2px;text-transform:uppercase;
+    color:var(--gold);
+    text-shadow:0 2px 0 #7a2d08,0 0 26px rgba(255,140,50,.75);
+  }
+  .tagline{margin:4px 0 0;color:var(--muted);font-size:16px}
+  .scorebar{
+    display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px;
+    font-size:14px;color:var(--muted);
+  }
+  .scorebar b{color:var(--ink)}
+  .pill{
+    background:rgba(0,0,0,.35);border:1px solid var(--panel-edge);
+    border-radius:999px;padding:4px 14px;
+  }
+  .arena{display:grid;grid-template-columns:1fr 320px;gap:14px;align-items:start}
+  @media (max-width:900px){.arena{grid-template-columns:1fr}}
+  .fighter{
+    background:var(--panel);
+    border:2px solid var(--panel-edge);
+    border-radius:16px;
+    padding:14px 18px;
+    margin-bottom:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,.45);
+    position:relative;
+    overflow:hidden;
+  }
+  .fighter::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(420px 140px at 12% 0%,rgba(255,170,80,.22),rgba(255,170,80,0) 70%);
+  }
+  .fighter .row{display:flex;align-items:center;gap:16px;position:relative}
+  .avatar{
+    font-size:54px;line-height:1;width:84px;height:84px;flex:0 0 84px;
+    display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 35%,#6b2a12,#331207);
+    border:2px solid var(--gold);border-radius:50%;
+  }
+  .fighter h2{margin:0;font-size:26px}
+  .fighter .sub{color:var(--muted);font-size:14px;margin-top:2px}
+  .hpwrap{flex:1;min-width:180px}
+  .hpbar{
+    height:24px;border-radius:12px;background:rgba(0,0,0,.55);
+    border:1px solid #000;overflow:hidden;position:relative;
+  }
+  .hpfill{
+    height:100%;width:100%;
+    background:linear-gradient(90deg,#ff5a3c,#ffb03a);
+    transition:width .45s ease;
+  }
+  .hptext{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:14px;text-shadow:0 1px 3px #000;
+  }
+  .status{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:14px}
+  .chip{
+    border-radius:999px;padding:3px 12px;background:rgba(0,0,0,.4);
+    border:1px solid rgba(255,255,255,.25);
+  }
+  .chip.block{border-color:var(--sky);color:#bfe9ff}
+  .chip.poison{border-color:var(--venom);color:#e6ccff}
+  .chip.energy{border-color:var(--gold);color:#ffe3ae}
+  .intent{margin-top:8px;color:var(--muted);font-size:15px}
+  .intent b{color:var(--gold)}
+  .hand{
+    display:flex;gap:12px;flex-wrap:wrap;justify-content:center;
+    padding:8px 2px 4px;min-height:228px;
+  }
+  .card{
+    width:var(--card-w);min-height:212px;text-align:left;cursor:pointer;
+    border-radius:14px;border:3px solid #5a2c12;padding:0;overflow:hidden;
+    background:linear-gradient(180deg,#fff3d9,#f3d9ae);
+    color:#3a1c08;font-family:inherit;
+    box-shadow:0 8px 18px rgba(0,0,0,.5);
+    transition:transform .15s ease, box-shadow .15s ease, filter .15s ease;
+    display:flex;flex-direction:column;
+  }
+  .card:hover:not(:disabled){transform:translateY(-8px) rotate(-.6deg);box-shadow:0 16px 26px rgba(0,0,0,.55)}
+  .card:disabled{cursor:not-allowed;filter:grayscale(.65) brightness(.72)}
+  .card .top{
+    display:flex;align-items:center;gap:8px;padding:9px 10px 6px;
+    font-weight:800;font-size:16px;line-height:1.15;
+  }
+  .cost{
+    flex:0 0 30px;width:30px;height:30px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ffe9a8,#f5a623);
+    border:2px solid #8a4d00;color:#5a2c00;
+    display:flex;align-items:center;justify-content:center;font-size:16px;
+  }
+  .card .art{
+    font-size:52px;text-align:center;padding:8px 0 4px;line-height:1.15;
+    margin:0 10px;border-radius:10px;
+  }
+  .card .kind{
+    text-align:center;font-size:11px;letter-spacing:2px;text-transform:uppercase;
+    color:#7a4a1e;font-weight:700;margin-top:6px;
+  }
+  .card .text{padding:6px 12px 12px;font-size:14px;line-height:1.35;text-align:center;flex:1}
+  .card.attack .art{background:linear-gradient(180deg,#ffd9c4,#ffb59a)}
+  .card.guard  .art{background:linear-gradient(180deg,#d3ecff,#a8d4f5)}
+  .card.heal   .art{background:linear-gradient(180deg,#d8f5dc,#aee6b8)}
+  .card.venom  .art{background:linear-gradient(180deg,#ecd9ff,#d3aef5)}
+  .card.trick  .art{background:linear-gradient(180deg,#fff0bd,#ffe08a)}
+  .controls{display:flex;gap:12px;justify-content:center;margin:14px 0 4px;flex-wrap:wrap}
+  button.action{
+    font-family:inherit;font-size:18px;font-weight:800;letter-spacing:.5px;
+    padding:13px 34px;border-radius:999px;cursor:pointer;
+    border:2px solid #7a2d08;color:#fff7ea;
+    background:linear-gradient(180deg,#ff8a3d,#e6531d);
+    box-shadow:0 6px 16px rgba(0,0,0,.5);
+  }
+  button.action:hover:not(:disabled){filter:brightness(1.1)}
+  button.action:disabled{filter:grayscale(.7) brightness(.7);cursor:not-allowed}
+  button.action.secondary{
+    background:linear-gradient(180deg,#5a4632,#3a2a1c);border-color:#2a1c10;
+  }
+  .side{
+    background:var(--panel);border:2px solid var(--panel-edge);border-radius:16px;
+    padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.45);
+  }
+  .side h3{margin:0 0 8px;font-size:18px;color:var(--gold);letter-spacing:1px;text-transform:uppercase}
+  .rules{font-size:14px;line-height:1.55;color:var(--muted);margin:0 0 14px;padding-left:18px}
+  .rules b{color:var(--ink)}
+  #log{
+    height:300px;overflow-y:auto;font-size:14px;line-height:1.5;
+    background:rgba(0,0,0,.35);border-radius:10px;padding:10px 12px;
+    border:1px solid rgba(255,255,255,.12);
+  }
+  #log p{margin:0 0 6px}
+  #log .you{color:#ffd9a8}
+  #log .witch{color:#ffb3a8}
+  #log .sys{color:#bfe9ff}
+  .overlay{
+    position:fixed;inset:0;background:rgba(10,4,2,.78);
+    display:none;align-items:center;justify-content:center;z-index:20;padding:20px;
+  }
+  .overlay.show{display:flex}
+  .overlay .box{
+    background:linear-gradient(180deg,#4a1e0e,#2a1007);
+    border:3px solid var(--gold);border-radius:20px;
+    padding:36px 44px;text-align:center;max-width:520px;
+    box-shadow:0 24px 60px rgba(0,0,0,.7);
+  }
+  .overlay h2{margin:0 0 8px;font-size:44px;color:var(--gold);text-transform:uppercase;letter-spacing:2px}
+  .overlay p{color:var(--muted);font-size:17px;line-height:1.5;margin:0 0 20px}
+  .shake{animation:shake .4s ease}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-7px)}
+    50%{transform:translateX(6px)}
+    75%{transform:translateX(-4px)}
+  }
+  .flash{animation:flash .5s ease}
+  @keyframes flash{
+    0%{box-shadow:0 0 0 0 rgba(255,120,60,.0)}
+    30%{box-shadow:0 0 42px 6px rgba(255,120,60,.85)}
+    100%{box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🔥 Ember Duel 🔥</h1>
+    <p class="tagline">Outplay the Ember Witch in a duel of fire, poison and nerve.</p>
+    <div class="scorebar">
+      <span class="pill">Round <b id="round">1</b></span>
+      <span class="pill">Your deck <b id="deckCount">–</b></span>
+      <span class="pill">Discard <b id="discardCount">0</b></span>
+      <span class="pill">Duels won <b id="wins">0</b> · lost <b id="losses">0</b></span>
+    </div>
+  </header>
+
+  <div class="arena">
+    <main>
+      <section class="fighter" id="witchPanel" aria-label="The Ember Witch">
+        <div class="row">
+          <div class="avatar" aria-hidden="true">🧙‍♀️</div>
+          <div class="hpwrap">
+            <h2>The Ember Witch</h2>
+            <div class="sub">She burns first and asks questions never.</div>
+            <div class="hpbar" style="margin-top:8px">
+              <div class="hpfill" id="witchHpFill"></div>
+              <div class="hptext" id="witchHpText">40 / 40 HP</div>
+            </div>
+            <div class="status" id="witchStatus"></div>
+            <div class="intent" id="witchIntent"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="fighter" id="youPanel" aria-label="You">
+        <div class="row">
+          <div class="avatar" aria-hidden="true">🛡️</div>
+          <div class="hpwrap">
+            <h2>You, the Spark Knight</h2>
+            <div class="sub">Click a card to play it. Spend your energy wisely.</div>
+            <div class="hpbar" style="margin-top:8px">
+              <div class="hpfill" id="youHpFill"></div>
+              <div class="hptext" id="youHpText">40 / 40 HP</div>
+            </div>
+            <div class="status" id="youStatus"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="hand" id="hand" aria-label="Your hand"></div>
+
+      <div class="controls">
+        <button class="action" id="endTurn">End Turn ▶</button>
+        <button class="action secondary" id="newDuel">↻ New Duel</button>
+      </div>
+    </main>
+
+    <aside class="side">
+      <h3>How to play</h3>
+      <ul class="rules">
+        <li>Both duelists start at <b>40 HP</b>. Reduce the Witch to 0 before she does the same to you.</li>
+        <li>Each round your <b>energy</b> refills and grows (3 → 6). Cards cost the number in the gold circle.</li>
+        <li><b>Block</b> absorbs damage, then fades at the start of your next turn.</li>
+        <li><b>Poison</b> ticks for its full amount every round, then drops by 1. It ignores block.</li>
+        <li>You draw <b>2 cards</b> each round. When the deck runs out, the discard pile is reshuffled.</li>
+        <li>Watch the Witch's <b>intent</b> — she telegraphs her mood before she strikes.</li>
+      </ul>
+      <h3>Battle log</h3>
+      <div id="log" aria-live="polite"></div>
+    </aside>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="box">
+    <h2 id="overlayTitle">Victory!</h2>
+    <p id="overlayText"></p>
+    <button class="action" id="again">Duel Again</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* Ember Duel — a single-file card duel. No libraries, no network, works offline. */
+
+const MAX_HP = 40;
+const HAND_LIMIT = 9;
+
+/* Card catalogue. `fx` lists the effects a card applies when played:
+   dmg   damage to the opponent (block absorbs first)
+   block block gained by the player of the card
+   heal  HP restored to the player of the card
+   poison poison stacks added to the opponent
+   draw  cards drawn (only meaningful for the human; the Witch draws too)
+   energy bonus energy this turn
+   drain damage that also heals the attacker for the HP actually lost  */
+const CARDS = {
+  spark:   { name:"Spark Jab",    icon:"✨", kind:"attack", cost:0, copies:3,
+             text:"Deal 3 damage.", fx:{ dmg:3 } },
+  slash:   { name:"Ember Slash",  icon:"🔥", kind:"attack", cost:1, copies:4,
+             text:"Deal 6 damage.", fx:{ dmg:6 } },
+  cleave:  { name:"Flame Cleave", icon:"🪓", kind:"attack", cost:2, copies:3,
+             text:"Deal 10 damage.", fx:{ dmg:10 } },
+  meteor:  { name:"Meteor Call",  icon:"☄️", kind:"attack", cost:3, copies:1,
+             text:"Deal 16 damage. The sky agrees with you.", fx:{ dmg:16 } },
+  guard:   { name:"Ashen Guard",  icon:"🛡️", kind:"guard",  cost:1, copies:4,
+             text:"Gain 7 block.", fx:{ block:7 } },
+  wall:    { name:"Obsidian Wall",icon:"🧱", kind:"guard",  cost:2, copies:2,
+             text:"Gain 13 block.", fx:{ block:13 } },
+  mend:    { name:"Warm Mend",    icon:"💚", kind:"heal",   cost:1, copies:2,
+             text:"Heal 6 HP.", fx:{ heal:6 } },
+  venom:   { name:"Venom Vial",   icon:"🧪", kind:"venom",  cost:1, copies:3,
+             text:"Apply 3 poison. It ignores block.", fx:{ poison:3 } },
+  insight: { name:"Kindled Mind", icon:"📜", kind:"trick",  cost:0, copies:2,
+             text:"Draw 2 cards.", fx:{ draw:2 } },
+  surge:   { name:"Surge",        icon:"⚡", kind:"trick",  cost:0, copies:1,
+             text:"Gain 2 energy this turn.", fx:{ energy:2 } },
+  drain:   { name:"Soul Siphon",  icon:"🌙", kind:"venom",  cost:2, copies:2,
+             text:"Deal 7 damage. Heal for the HP lost.", fx:{ drain:7 } },
+  riposte: { name:"Cinder Riposte",icon:"⚔️",kind:"attack", cost:1, copies:2,
+             text:"Deal 4 damage and gain 4 block.", fx:{ dmg:4, block:4 } }
+};
+
+function buildDeck(){
+  const deck = [];
+  for (const [id, card] of Object.entries(CARDS)){
+    for (let i = 0; i < card.copies; i++) deck.push(id);
+  }
+  return shuffle(deck);
+}
+
+function shuffle(a){
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function newFighter(name){
+  return {
+    name, hp: MAX_HP, block: 0, poison: 0,
+    energy: 0, maxEnergy: 3,
+    deck: buildDeck(), hand: [], discard: []
+  };
+}
+
+const S = {
+  you: null, witch: null, round: 1,
+  phase: "you",            // "you" | "witch" | "over"
+  wins: 0, losses: 0,
+  intent: ""
+};
+
+const $ = (id) => document.getElementById(id);
+const els = {
+  hand: $("hand"), log: $("log"), round: $("round"),
+  deck: $("deckCount"), discard: $("discardCount"),
+  wins: $("wins"), losses: $("losses"),
+  endTurn: $("endTurn"), overlay: $("overlay"),
+  overlayTitle: $("overlayTitle"), overlayText: $("overlayText")
+};
+
+function log(msg, cls){
+  const p = document.createElement("p");
+  if (cls) p.className = cls;
+  p.textContent = msg;
+  els.log.appendChild(p);
+  els.log.scrollTop = els.log.scrollHeight;
+}
+
+/* ---------- core rules ---------- */
+
+function drawCards(f, n){
+  for (let i = 0; i < n; i++){
+    if (f.deck.length === 0){
+      if (f.discard.length === 0) return;
+      f.deck = shuffle(f.discard);
+      f.discard = [];
+      log(f.name + " reshuffles the discard pile into a new deck.", "sys");
+    }
+    if (f.hand.length >= HAND_LIMIT){
+      f.discard.push(f.deck.pop());
+    } else {
+      f.hand.push(f.deck.pop());
+    }
+  }
+}
+
+/* Damage through block. Returns the HP actually lost. */
+function dealDamage(target, amount){
+  const absorbed = Math.min(target.block, amount);
+  target.block -= absorbed;
+  const through = amount - absorbed;
+  target.hp = Math.max(0, target.hp - through);
+  return through;
+}
+
+function applyCard(attacker, defender, cardId){
+  const card = CARDS[cardId];
+  const fx = card.fx;
+  const notes = [];
+  if (fx.dmg){
+    const lost = dealDamage(defender, fx.dmg);
+    notes.push("deals " + fx.dmg + " damage" +
+      (lost < fx.dmg ? " (" + (fx.dmg - lost) + " blocked)" : ""));
+  }
+  if (fx.drain){
+    const lost = dealDamage(defender, fx.drain);
+    const healed = Math.min(MAX_HP - attacker.hp, lost);
+    attacker.hp += healed;
+    notes.push("siphons " + lost + " HP" + (healed ? " and heals " + healed : ""));
+  }
+  if (fx.block){ attacker.block += fx.block; notes.push("gains " + fx.block + " block"); }
+  if (fx.heal){
+    const healed = Math.min(MAX_HP - attacker.hp, fx.heal);
+    attacker.hp += healed;
+    notes.push("heals " + healed + " HP");
+  }
+  if (fx.poison){ defender.poison += fx.poison; notes.push("applies " + fx.poison + " poison"); }
+  if (fx.draw){ drawCards(attacker, fx.draw); notes.push("draws " + fx.draw + " cards"); }
+  if (fx.energy){ attacker.energy += fx.energy; notes.push("gains " + fx.energy + " energy"); }
+  return notes.join(", ");
+}
+
+function playFromHand(f, opponent, index, cls){
+  const cardId = f.hand[index];
+  const card = CARDS[cardId];
+  f.energy -= card.cost;
+  f.hand.splice(index, 1);
+  f.discard.push(cardId);
+  const notes = applyCard(f, opponent, cardId);
+  log(f.name + " plays " + card.name + " — " + notes + ".", cls);
+  pulse(opponent === S.witch ? "witchPanel" : "youPanel");
+}
+
+function poisonTick(f){
+  if (f.poison <= 0) return;
+  const amount = f.poison;
+  f.hp = Math.max(0, f.hp - amount);
+  f.poison -= 1;
+  log("☠️ Poison bites " + f.name + " for " + amount + " HP.", "sys");
+}
+
+function checkEnd(){
+  if (S.witch.hp <= 0){ finish(true); return true; }
+  if (S.you.hp <= 0){ finish(false); return true; }
+  return false;
+}
+
+function finish(youWon){
+  S.phase = "over";
+  if (youWon){
+    S.wins++;
+    els.overlayTitle.textContent = "🏆 Victory!";
+    els.overlayText.textContent =
+      "The Ember Witch's fire gutters out in round " + S.round +
+      ". You stand at " + S.you.hp + " HP, singed but smiling.";
+    log("🏆 The Ember Witch is defeated!", "sys");
+  } else {
+    S.losses++;
+    els.overlayTitle.textContent = "💀 Defeat";
+    els.overlayText.textContent =
+      "The Witch cackles over the ashes in round " + S.round +
+      ". Shuffle up and duel her again — she respects persistence.";
+    log("💀 You have fallen to the Ember Witch.", "sys");
+  }
+  els.overlay.classList.add("show");
+  render();
+}
+
+/* ---------- the Witch's brain ---------- */
+
+function witchIntent(){
+  const w = S.witch;
+  if (w.hp <= 12) return "She is clutching her side — expect mending or desperation.";
+  if (S.you.poison >= 3) return "She watches the poison work and smiles. Expect patience and block.";
+  if (S.you.hp <= 14) return "Her eyes flare. She smells a finish and will swing hard.";
+  if (S.round <= 2) return "She is warming up: poison first, questions later.";
+  return "She circles, weighing fire against venom.";
+}
+
+/* Pick the Witch's next play, or -1 to end her turn. Simple, readable heuristics:
+   heal when hurt, poison early, block when threatened, otherwise biggest affordable hit. */
+function witchChoose(){
+  const w = S.witch;
+  const affordable = w.hand
+    .map((id, i) => ({ id, i, card: CARDS[id] }))
+    .filter((x) => x.card.cost <= w.energy);
+  if (affordable.length === 0) return -1;
+
+  const byFx = (key) => affordable.filter((x) => x.card.fx[key]);
+
+  if (w.hp <= 14){
+    const heals = byFx("heal").concat(byFx("drain"));
+    if (heals.length) return heals[0].i;
+  }
+  if (S.round <= 3 && S.you.poison === 0){
+    const venoms = byFx("poison");
+    if (venoms.length) return venoms[0].i;
+  }
+  const tricks = affordable.filter((x) => x.card.fx.draw || x.card.fx.energy);
+  if (tricks.length && w.hand.length <= 5) return tricks[0].i;
+
+  if (S.you.hp > 20 && w.block < 6 && Math.random() < 0.45){
+    const guards = byFx("block").filter((x) => !x.card.fx.dmg);
+    if (guards.length) return guards[0].i;
+  }
+  const hits = affordable
+    .filter((x) => x.card.fx.dmg || x.card.fx.drain)
+    .sort((a, b) => ((b.card.fx.dmg || b.card.fx.drain) - (a.card.fx.dmg || a.card.fx.drain)));
+  if (hits.length) return hits[0].i;
+
+  const venoms = byFx("poison");
+  if (venoms.length) return venoms[0].i;
+  const guards = byFx("block");
+  if (guards.length) return guards[0].i;
+  const heals = byFx("heal");
+  if (heals.length && w.hp < MAX_HP - 4) return heals[0].i;
+  return -1;
+}
+
+function witchTurn(){
+  const w = S.witch;
+  w.block = 0;                       // her old block fades as her turn begins
+  poisonTick(w);
+  if (checkEnd()) return;
+  w.maxEnergy = Math.min(6, 2 + S.round);
+  w.energy = w.maxEnergy;
+  drawCards(w, 2);
+  log("— The Ember Witch acts (round " + S.round + ") —", "witch");
+  render();
+
+  const step = () => {
+    if (S.phase !== "witch") return;
+    const idx = witchChoose();
+    if (idx === -1){
+      log("The Ember Witch ends her turn.", "witch");
+      startYourTurn();
+      return;
+    }
+    playFromHand(w, S.you, idx, "witch");
+    render();
+    if (checkEnd()) return;
+    setTimeout(step, 650);
+  };
+  setTimeout(step, 650);
+}
+
+function startYourTurn(){
+  S.round++;
+  S.phase = "you";
+  const you = S.you;
+  you.block = 0;                     // your old block fades as your turn begins
+  poisonTick(you);
+  if (checkEnd()) return;
+  you.maxEnergy = Math.min(6, 2 + S.round);
+  you.energy = you.maxEnergy;
+  drawCards(you, 2);
+  S.intent = witchIntent();
+  log("— Round " + S.round + ": your move —", "you");
+  render();
+}
+
+/* ---------- rendering ---------- */
+
+function pulse(panelId){
+  const el = $(panelId);
+  el.classList.remove("shake", "flash");
+  void el.offsetWidth;               // restart the animation
+  el.classList.add("shake", "flash");
+}
+
+function statusChips(f, showEnergy){
+  let html = "";
+  if (showEnergy) html += '<span class="chip energy">⚡ Energy ' + f.energy + " / " + f.maxEnergy + "</span>";
+  html += '<span class="chip block">🛡️ Block ' + f.block + "</span>";
+  if (f.poison > 0) html += '<span class="chip poison">☠️ Poison ' + f.poison + "</span>";
+  html += '<span class="chip">🂠 Hand ' + f.hand.length + "</span>";
+  return html;
+}
+
+function renderFighter(prefix, f, showEnergy){
+  $(prefix + "HpFill").style.width = (f.hp / MAX_HP * 100) + "%";
+  $(prefix + "HpText").textContent = f.hp + " / " + MAX_HP + " HP";
+  $(prefix + "Status").innerHTML = statusChips(f, showEnergy);
+}
+
+function render(){
+  renderFighter("witch", S.witch, false);
+  renderFighter("you", S.you, true);
+  $("witchIntent").innerHTML = S.phase === "over" ? "" :
+    "Intent: <b>" + S.intent + "</b>";
+  els.round.textContent = S.round;
+  els.deck.textContent = S.you.deck.length;
+  els.discard.textContent = S.you.discard.length;
+  els.wins.textContent = S.wins;
+  els.losses.textContent = S.losses;
+  els.endTurn.disabled = S.phase !== "you";
+
+  els.hand.innerHTML = "";
+  S.you.hand.forEach((cardId, index) => {
+    const card = CARDS[cardId];
+    const btn = document.createElement("button");
+    btn.className = "card " + card.kind;
+    btn.disabled = S.phase !== "you" || card.cost > S.you.energy;
+    btn.setAttribute("aria-label",
+      card.name + ", cost " + card.cost + ". " + card.text);
+    btn.innerHTML =
+      '<span class="top"><span class="cost">' + card.cost + "</span>" +
+      "<span>" + card.name + "</span></span>" +
+      '<span class="art">' + card.icon + "</span>" +
+      '<span class="kind">' + card.kind + "</span>" +
+      '<span class="text">' + card.text + "</span>";
+    btn.addEventListener("click", () => {
+      if (S.phase !== "you") return;
+      playFromHand(S.you, S.witch, index, "you");
+      render();
+      checkEnd();
+    });
+    els.hand.appendChild(btn);
+  });
+  if (S.you.hand.length === 0){
+    const empty = document.createElement("p");
+    empty.textContent = "Your hand is empty — end the turn to draw.";
+    empty.style.color = "var(--muted)";
+    els.hand.appendChild(empty);
+  }
+}
+
+/* ---------- game flow ---------- */
+
+function newDuel(){
+  S.you = newFighter("You");
+  S.witch = newFighter("The Ember Witch");
+  S.round = 1;
+  S.phase = "you";
+  els.log.innerHTML = "";
+  els.overlay.classList.remove("show");
+
+  drawCards(S.you, 5);
+  drawCards(S.witch, 5);
+  S.you.maxEnergy = 3;
+  S.you.energy = 3;
+  S.intent = witchIntent();
+  log("🔥 A new duel begins. The Ember Witch cracks her knuckles.", "sys");
+  log("— Round 1: your move —", "you");
+  render();
+}
+
+els.endTurn.addEventListener("click", () => {
+  if (S.phase !== "you") return;
+  S.phase = "witch";
+  log("You end your turn.", "you");
+  render();
+  setTimeout(witchTurn, 500);
+});
+document.addEventListener("keydown", (event) => {
+  // Pressing E ends your turn, so a duel can be played without reaching for the mouse.
+  if ((event.key === "e" || event.key === "E") && S.phase === "you") els.endTurn.click();
+});
+$("newDuel").addEventListener("click", newDuel);
+$("again").addEventListener("click", newDuel);
+
+newDuel();
+</script>
+</body>
+</html>
